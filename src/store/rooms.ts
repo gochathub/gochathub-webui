@@ -176,12 +176,27 @@ export const useRoomsStore = defineStore("rooms", () => {
         .filter((m) => m.author_id !== auth.me?.id)
         .map((m) => m.id);
       ws.ack(received);
-      if (page.items.length > 0) {
-        ws.read(roomId, page.items[0].id);
-        conv.unread = 0;
-      }
+      if (page.items.length > 0 && !document.hidden)
+        void readUpTo(roomId, page.items[0].id);
     } finally {
       loadingMessages.value = false;
+    }
+  }
+
+  // advance the server read cursor over REST (the WS read frame is dropped
+  // while the socket is still connecting); clear the badge only on success.
+  async function readUpTo(roomId: string, messageId: string) {
+    try {
+      await unwrap(
+        await client.POST("/rooms/{roomId}/read", {
+          params: { path: { roomId } },
+          body: { message_id: messageId },
+        }),
+      );
+      const conv = convById(roomId);
+      if (conv) conv.unread = 0;
+    } catch {
+      // badge stays; the next room-list sync reflects the server's truth
     }
   }
 
@@ -452,9 +467,8 @@ export const useRoomsStore = defineStore("rooms", () => {
         if (conv && msg.author_id !== auth.me?.id) {
           conv.unread = (conv.unread ?? 0) + 1;
           // opening state tracks the newest message; keep the cursor fresh
-          if (chat.conversationOpen === roomId) {
-            ws.read(roomId, msg.id);
-            conv.unread = 0;
+          if (chat.conversationOpen === roomId && !document.hidden) {
+            void readUpTo(roomId, msg.id);
           } else if (
             document.hidden &&
             !pushActive() && // background push already notifies
@@ -527,7 +541,12 @@ export const useRoomsStore = defineStore("rooms", () => {
       }
 
       case "room.read_state_changed":
-        // receipts refresh covers display; no local bookkeeping needed
+        // my other device read this room: clear the badge here too. Other
+        // members' reads only refresh receipts, which render from REST.
+        if (data.user_id === auth.me?.id) {
+          const conv = convById(roomId);
+          if (conv) conv.unread = 0;
+        }
         break;
 
       case "room.archived": {
@@ -630,6 +649,19 @@ export const useRoomsStore = defineStore("rooms", () => {
       ws.subscribe(chat.conversationOpen);
     }
   }
+
+  // A hidden tab never marks read. The server skips push for rooms with a
+  // live WS subscription, so with push registered a hidden tab unsubscribes
+  // (push covers it) and resyncs over REST when it returns.
+  document.addEventListener("visibilitychange", () => {
+    const open = chat.conversationOpen;
+    if (!open) return;
+    if (document.hidden) {
+      if (pushActive()) ws.unsubscribeAll();
+      return;
+    }
+    void resync();
+  });
 
   function setDraft(draft: string, roomId: string) {
     patchRoom(roomId, { draftMessage: draft });
