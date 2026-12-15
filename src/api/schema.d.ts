@@ -1457,6 +1457,8 @@ export interface components {
       first_unread_message_id?: string;
       /** @description Room lists, direct rooms only. True when the peer is connected and has `last_seen_visible` on; absent otherwise (offline, unknown or hidden are indistinguishable). Live changes arrive as `presence.changed`. */
       peer_online?: boolean;
+      /** @description Room lists, direct rooms only. The other member's public profile (last-seen gated by their preference), so clients need no members call per direct room; absent on other room types. */
+      peer?: components["schemas"]["User"];
       /** @description Cross-server origin; present ("rocket_chat") only on rooms mirrored from a live Rocket.Chat workspace (docs/ROCKETCHAT-INTEGRATION.md). Absent or "" for native rooms. Messages/posting behave normally; edits, deletes, reactions and attachments across the bridge are out of scope. */
       source?: string;
     };

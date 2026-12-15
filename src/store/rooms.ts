@@ -130,7 +130,15 @@ export const useRoomsStore = defineStore("rooms", () => {
       else active.push(view);
     }
 
-    // direct rooms render the peer's display name/avatar (members endpoint)
+    // direct rooms render the peer's display name/avatar: GET /rooms embeds it
+    const byId = new Map(active.concat(archived).map((c) => [c.id, c]));
+    for (const r of rooms) {
+      const conv = byId.get(r.id);
+      if (conv && r.type === "direct" && r.peer && conv.contacts.length === 0) {
+        conv.contacts = [mapContact(r.peer, r.peer.last_seen_at ?? null)];
+      }
+    }
+    // older servers (no peer): the members endpoint, one call per direct room
     for (const conv of active.concat(archived)) {
       // ponytail: one members call per direct room; rooms are capped by
       // deployment size — batch/hydrate server-side if this ever sprawls.
