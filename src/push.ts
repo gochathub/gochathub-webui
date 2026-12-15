@@ -80,6 +80,59 @@ export async function enablePush(): Promise<void> {
   }
 }
 
+// resolves with the validation ping token the service worker relays, or
+// undefined after ms (the server only pings when the endpoint changed)
+function awaitValidationToken(ms: number): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const done = (token?: string) => {
+      clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener("message", onMsg);
+      resolve(token);
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (typeof e.data?.validation === "string") done(e.data.validation);
+    };
+    const timer = setTimeout(done, ms);
+    navigator.serviceWorker.addEventListener("message", onMsg);
+  });
+}
+
+// App start with notifications enabled: bring the server's registration in
+// step with this browser's subscription. A revoked/deleted device or a rotated
+// subscription would otherwise leave pushDeviceId set while nothing arrives.
+export async function syncPush(): Promise<void> {
+  if (!pushSupported() || Notification.permission !== "granted") return;
+  const reg = await navigator.serviceWorker.ready;
+  const { endpoint, keys } =
+    (await reg.pushManager.getSubscription())?.toJSON() ?? {};
+  const deviceId = localStorage.getItem(DEVICE_KEY);
+  if (!endpoint || !keys || !deviceId) {
+    await disablePush(); // drops a stale device row, if any
+    return enablePush();
+  }
+  const pending = awaitValidationToken(5000);
+  const res = await client.PATCH("/devices/{deviceId}", {
+    params: { path: { deviceId } },
+    body: {
+      endpoint,
+      public_key: keys.p256dh,
+      auth_secret: keys.auth,
+    },
+  });
+  if (res.response.status === 404) {
+    // the server no longer knows this device: register from scratch
+    await disablePush();
+    return enablePush();
+  }
+  const token = await pending; // present only when the server replaced the endpoint
+  if (token) {
+    await client.POST("/devices/{deviceId}/validate", {
+      params: { path: { deviceId } },
+      body: { token },
+    });
+  }
+}
+
 export async function disablePush(): Promise<void> {
   const deviceId = localStorage.getItem(DEVICE_KEY);
   localStorage.removeItem(DEVICE_KEY);

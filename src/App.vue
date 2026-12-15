@@ -6,6 +6,7 @@ import useAuthStore from "@src/store/auth";
 import { mapUser } from "@src/api/mappers";
 import useRoomsStore from "@src/store/rooms";
 import usePrefsStore from "@src/store/prefs";
+import { syncPush } from "@src/push";
 import { startWS, stopWS } from "@src/ws/connection";
 import ws from "@src/ws/client";
 
@@ -60,6 +61,7 @@ watch(
       usePrefsStore()
         .load()
         .catch(() => {});
+      if (store.settings.allowNotifications) syncPush().catch(() => {});
     } else {
       stopWS();
     }
