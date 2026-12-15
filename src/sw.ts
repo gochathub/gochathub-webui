@@ -73,7 +73,12 @@ self.addEventListener("push", (e) => {
       const cs = await self.clients.matchAll({ type: "window" });
       // app visible: the WS path already updates the UI
       if (cs.some((c) => c.visibilityState === "visible")) return;
+      // the push reached this device: record the delivered receipt (best effort)
+      const ack = fetch(`/api/v1/messages/${messageId}/delivered`, {
+        method: "POST",
+      }).catch(() => undefined);
       const { title, body } = await describe(roomId, messageId);
+      await ack;
       await self.registration.showNotification(title, {
         body,
         tag: roomId,

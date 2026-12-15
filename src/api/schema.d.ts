@@ -930,6 +930,25 @@ export interface paths {
     patch: operations["updateMessage"];
     trace?: never;
   };
+  "/messages/{messageId}/delivered": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        messageId: components["parameters"]["MessageId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Records the caller's delivered receipt (idempotent) and notifies the author. The REST twin of the WebSocket `ack` frame, for clients that learn of a message outside the socket, such as a push notification. */
+    post: operations["markDelivered"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/messages/{messageId}/reactions": {
     parameters: {
       query?: never;
@@ -3636,6 +3655,40 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["Message"];
         };
+      };
+    };
+  };
+  markDelivered: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        messageId: components["parameters"]["MessageId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Recorded */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Caller is not a member of the message's room */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown message */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

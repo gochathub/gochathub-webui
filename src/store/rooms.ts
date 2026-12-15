@@ -549,11 +549,34 @@ export const useRoomsStore = defineStore("rooms", () => {
       }
 
       case "room.read_state_changed":
-        // my other device read this room: clear the badge here too. Other
-        // members' reads only refresh receipts, which render from REST.
+        // my other device read this room: clear the badge here too
         if (data.user_id === auth.me?.id) {
           const conv = convById(roomId);
           if (conv) conv.unread = 0;
+          break;
+        }
+        // someone else read: a read covers every older message too, and the
+        // event names only the newest, so re-check my own not-yet-read messages
+        // (REST holds the aggregate; groups need every member)
+        {
+          const conv = convById(roomId);
+          const mine = (conv?.messages ?? [])
+            .filter((m) => m.sender.id === auth.me?.id && m.state !== "read")
+            .slice(-20);
+          await Promise.all(
+            mine.map(async (m) => {
+              try {
+                const fresh = await unwrap(
+                  await client.GET("/messages/{messageId}", {
+                    params: { path: { messageId: m.id } },
+                  }),
+                );
+                m.state = receiptState(fresh, true);
+              } catch {
+                // keep the current state; the next event or reload corrects it
+              }
+            }),
+          );
         }
         break;
 
