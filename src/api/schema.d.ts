@@ -218,6 +218,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/users/me/email-digest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Caller's email notification setting for unread messages. `available` is false unless the server's mail provider is Postmark and ORIGIN is set. */
+    get: operations["getEmailDigest"];
+    /** @description Turn email notifications on (delay in minutes: 5, 15, 30 or 60) or off (`null`). A new or changed address, or a setting disabled by a bounce, starts over: a confirmation email is sent and digests begin only after the link is confirmed. No message text is ever emailed. */
+    put: operations["setEmailDigest"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/email-digest/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Confirm the address with the token from the emailed link's `#token=` fragment. Unknown, expired and used tokens are indistinguishable (404). Shares the login rate limit. */
+    post: operations["confirmEmailDigest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users/me/password": {
     parameters: {
       query?: never;
@@ -1659,6 +1694,16 @@ export interface components {
     SignupLookupRequest: {
       token: string;
     };
+    EmailDigest: {
+      /** @description Minutes an unread message waits before an email; null = off. */
+      delay_minutes: number | null;
+      /** @description The account's address (omitted when none is set). */
+      email?: string;
+      confirmed: boolean;
+      /** @description Set when the server turned it off: bounced, suppressed (spam complaint or provider suppression) or rejected (invalid or inactive address). Cleared by enabling again and confirming. */
+      disabled_reason?: string;
+      available: boolean;
+    };
     SignupRequest: {
       token: string;
       username: string;
@@ -2157,6 +2202,104 @@ export interface operations {
         content?: never;
       };
       400: components["responses"]["BadRequest"];
+    };
+  };
+  getEmailDigest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmailDigest"];
+        };
+      };
+    };
+  };
+  setEmailDigest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {integer|null} */
+          delay_minutes: 5 | 15 | 30 | 60 | null;
+        };
+      };
+    };
+    responses: {
+      /** @description Updated setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmailDigest"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      /** @description Too many confirmation emails (3 per hour) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Mail provider is not Postmark, or ORIGIN is unset */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  confirmEmailDigest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignupLookupRequest"];
+      };
+    };
+    responses: {
+      /** @description Confirmed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components["responses"]["NotFound"];
+      /** @description Rate limited */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
   };
   changePassword: {

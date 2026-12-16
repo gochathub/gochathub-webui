@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 
-import client, { unwrap } from "@src/api/client";
+import client, { ApiError, unwrap } from "@src/api/client";
+import type { components } from "@src/api/schema";
 import useStore from "@src/store/store";
 import { disablePush, enablePush, pushSupported } from "@src/push";
 
@@ -51,6 +52,45 @@ const handleModeChange = async (e: Event) => {
   } catch {
     mode.value = prev;
     modeError.value = true;
+  }
+};
+
+// email digest of unread messages; off until the user picks a delay
+type Digest = components["schemas"]["EmailDigest"];
+type Delay = 5 | 15 | 30 | 60;
+const DELAYS: Delay[] = [5, 15, 30, 60];
+const DISABLED: Record<string, string> = {
+  bounced: "Turned off: an email to your address bounced.",
+  suppressed: "Turned off: our email was marked as spam or blocked.",
+  rejected: "Turned off: the mail service rejected your address.",
+};
+const digest = ref<Digest>();
+const digestError = ref("");
+
+const loadDigest = async () => {
+  try {
+    digest.value = await unwrap(await client.GET("/users/me/email-digest"));
+  } catch {
+    // section stays hidden
+  }
+};
+onMounted(loadDigest);
+
+const handleDigestChange = async (e: Event) => {
+  const value = (e.target as HTMLSelectElement).value;
+  digestError.value = "";
+  try {
+    digest.value = await unwrap(
+      await client.PUT("/users/me/email-digest", {
+        body: { delay_minutes: value ? (Number(value) as Delay) : null },
+      }),
+    );
+  } catch (err) {
+    digestError.value =
+      err instanceof ApiError
+        ? err.message
+        : "Could not save. Please try again.";
+    await loadDigest(); // a failed send still resets the server setting
   }
 };
 
@@ -126,6 +166,45 @@ const handleAllowToggle = async (value: boolean) => {
       </select>
       <p v-if="modeError" role="alert" class="body-2 text-muted mt-1">
         Could not save. Please try again.
+      </p>
+    </div>
+    <div
+      v-if="digest && (digest.available || digest.delay_minutes)"
+      class="mb-7"
+    >
+      <label for="email-digest" class="heading-2 text-fg block mb-1">
+        Email me about unread messages
+      </label>
+      <p class="body-2 text-muted mb-2">
+        Sent when a message stays unread. No message text is included.
+      </p>
+      <select
+        id="email-digest"
+        :value="digest.disabled_reason ? '' : (digest.delay_minutes ?? '')"
+        class="w-full h-[2.25rem] px-3 rounded border border-hairline bg-canvas text-fg body-2 focus:border-accent outline-none disabled:opacity-50"
+        :disabled="!digest.email"
+        @change="handleDigestChange"
+      >
+        <option value="">Off</option>
+        <option v-for="d in DELAYS" :key="d" :value="d">
+          After {{ d }} minutes
+        </option>
+      </select>
+      <p v-if="!digest.email" class="body-2 text-muted mt-1">
+        Add an email address to your account first.
+      </p>
+      <p v-else-if="digest.disabled_reason" class="body-2 text-error mt-1">
+        {{ DISABLED[digest.disabled_reason] ?? "Turned off." }}
+      </p>
+      <p
+        v-else-if="digest.delay_minutes && !digest.confirmed"
+        class="body-2 text-muted mt-1"
+      >
+        Check {{ digest.email }} and confirm. To resend, choose Off, then pick a
+        time again.
+      </p>
+      <p v-if="digestError" role="alert" class="body-2 text-error mt-1">
+        {{ digestError }}
       </p>
     </div>
     <SettingsSwitch

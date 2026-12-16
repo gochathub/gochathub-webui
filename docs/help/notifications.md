@@ -25,6 +25,12 @@ The Notifications entry in the left bar lists invitations and a few messages abo
 
 Keep Notifications, also in Settings, controls whether these items are saved after they arrive.
 
+## Email about unread messages
+
+If your server offers it, Settings, then Notifications, has Email me about unread messages. Pick how long a message may stay unread. You get a confirmation email first; open its link and choose Confirm. Emails start only after that.
+
+The email names the room and senders, never the message text. It follows your Notify me about choice, and is skipped while you are using goChatHub. If an email bounces or is marked as spam, the setting turns itself off and says why.
+
 ## Turning them off
 
 Switch Allow Notifications off. The app unregisters this browser from push, so it stops getting them.
