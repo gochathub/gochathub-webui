@@ -5,10 +5,14 @@ import { useRoute } from "vue-router";
 import SignupInvites from "@src/components/views/AdminView/SignupInvites.vue";
 import MailSettings from "@src/components/views/AdminView/MailSettings.vue";
 import InterfaceSettings from "@src/components/views/AdminView/InterfaceSettings.vue";
+import UsersAdmin from "@src/components/views/AdminView/UsersAdmin.vue";
+import AuditAdmin from "@src/components/views/AdminView/AuditAdmin.vue";
 
 // Add admin sections here; the route param picks one.
 const sections = [
+  { slug: "users", title: "Users", component: UsersAdmin },
   { slug: "signup-invites", title: "Signup invites", component: SignupInvites },
+  { slug: "audit", title: "Audit log", component: AuditAdmin },
   { slug: "email", title: "Email provider", component: MailSettings },
   { slug: "interface", title: "Interface", component: InterfaceSettings },
 ];

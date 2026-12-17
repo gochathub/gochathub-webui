@@ -843,6 +843,174 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Admin user management (docs/ADMIN_USERS_DESIGN.md). Browser sessions only: API tokens get 403 on every `/admin/users*` and `/admin/audit` route. Bridge shadow accounts are not listed. */
+    get: operations["adminListUsers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get: operations["adminGetUser"];
+    put?: never;
+    post?: never;
+    /** @description Permanent delete. Re-authenticates the admin (password, plus `code` when 2FA is on; 401 otherwise). 409 for self, the last enabled admin, or a user with history (messages, rooms or webhooks are kept, so the account can only be disabled); nothing is changed in that case. */
+    delete: operations["adminDeleteUser"];
+    options?: never;
+    head?: never;
+    /** @description Enable or disable. Disabling revokes the user's sessions. 409 when the admin disables themself or the last enabled admin. */
+    patch: operations["adminPatchUser"];
+    trace?: never;
+  };
+  "/admin/users/{userId}/role": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Re-authenticates the admin. 409 for self-demotion or removing the last enabled admin; 400 for bot accounts. */
+    put: operations["adminSetUserRole"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** @description Admin sets the password (min 8 chars) and the user's sessions are revoked. Re-authenticates the admin. */
+    put: operations["adminSetUserPassword"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}/2fa": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Remove the user's two-factor auth and revoke their sessions. Re-authenticates the admin. */
+    delete: operations["adminResetUser2fa"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}/passkeys": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Remove all of the user's passkeys and revoke their sessions. Re-authenticates the admin. */
+    delete: operations["adminResetUserPasskeys"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Set a user's notification mode (default or per room). Audited; the user is emailed. */
+    post: operations["adminSetUserNotification"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/users/{userId}/email-digest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** @description Turn off the user's email digest; the user must reconfirm to resume. */
+    delete: operations["adminDisableUserDigest"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/admin/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Audit log, newest first. Page with `next_before`. */
+    get: operations["adminListAudit"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/signup/lookup": {
     parameters: {
       query?: never;
@@ -1691,6 +1859,62 @@ export interface components {
       /** Format: date-time */
       used_at: string | null;
     };
+    /** @description The acting admin's own credentials. `code` (TOTP or backup code) is required when the admin has 2FA enabled. After 5 failed attempts in 10 minutes every re-authenticated action returns 429 until the window passes, even with the right password. */
+    AdminReauth: {
+      password: string;
+      code?: string;
+    };
+    AdminUser: {
+      id: string;
+      username: string;
+      display_name: string;
+      email: string;
+      /** @enum {string} */
+      role: "user" | "moderator" | "admin" | "bot";
+      enabled: boolean;
+      /** Format: date-time */
+      created_at: string;
+      /** Format: date-time */
+      last_seen_at: string | null;
+    };
+    AdminUserPage: {
+      items: components["schemas"]["AdminUser"][];
+      total: number;
+    };
+    AdminUserDetail: components["schemas"]["AdminUser"] & {
+      totp_enabled: boolean;
+      passkey_count: number;
+      session_count: number;
+      /** @description Explicit modes; empty `room_id` is the default. */
+      notif_modes: {
+        room_id: string;
+        mode: string;
+      }[];
+      digest: {
+        enabled: boolean;
+        delay: number;
+      } | null;
+    };
+    AuditEntry: {
+      id: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @description Null for CLI/system actions. */
+      actor: {
+        id: string;
+        username: string;
+      } | null;
+      action: string;
+      target_type: string;
+      target_id: string;
+      detail: Record<string, never>;
+      ip: string | null;
+    };
+    AuditPage: {
+      items: components["schemas"]["AuditEntry"][];
+      /** Format: date-time */
+      next_before: string | null;
+    };
     SignupLookupRequest: {
       token: string;
     };
@@ -1780,6 +2004,15 @@ export interface components {
     };
     /** @description Not found */
     NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description Conflicts with current state (self-action, last admin) */
+    Conflict: {
       headers: {
         [name: string]: unknown;
       };
@@ -3490,6 +3723,321 @@ export interface operations {
       };
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+    };
+  };
+  adminListUsers: {
+    parameters: {
+      query?: {
+        /** @description Substring of username, display name or email. */
+        q?: string;
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserPage"];
+        };
+      };
+      403: components["responses"]["Forbidden"];
+    };
+  };
+  adminGetUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Account with security and notification state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserDetail"];
+        };
+      };
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminDeleteUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminReauth"];
+      };
+    };
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  adminPatchUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          enabled: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description Updated account */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUserDetail"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  adminSetUserRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminReauth"] & {
+          /** @enum {string} */
+          role: "user" | "moderator" | "admin";
+        };
+      };
+    };
+    responses: {
+      /** @description Updated account */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminUser"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+    };
+  };
+  adminSetUserPassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminReauth"] & {
+          new_password: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Password replaced */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminResetUser2fa: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminReauth"];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminResetUserPasskeys: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdminReauth"];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            removed: number;
+          };
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminSetUserNotification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          room_id?: string | null;
+          /** @enum {string} */
+          mode: "all" | "mentions" | "directs" | "never";
+        };
+      };
+    };
+    responses: {
+      /** @description Set */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminDisableUserDigest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Disabled */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+    };
+  };
+  adminListAudit: {
+    parameters: {
+      query?: {
+        action?: string;
+        /** @description Actor user id. */
+        actor?: string;
+        /** @description Target id (user id for user actions). */
+        target?: string;
+        before?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditPage"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      403: components["responses"]["Forbidden"];
     };
   };
   signupLookup: {
