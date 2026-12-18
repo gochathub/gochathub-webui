@@ -104,7 +104,7 @@ export const disableDigest = async (userId: string) =>
 
 export const listAudit = async (
   action: string,
-  before: string | null,
+  cursor: { before: string; id: string } | null,
   target?: string,
 ) =>
   unwrap(
@@ -113,7 +113,8 @@ export const listAudit = async (
         query: {
           action: action || undefined,
           target,
-          before: before ?? undefined,
+          before: cursor?.before,
+          before_id: cursor?.id,
           limit: 50,
         },
       },

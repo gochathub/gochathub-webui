@@ -1914,6 +1914,7 @@ export interface components {
       items: components["schemas"]["AuditEntry"][];
       /** Format: date-time */
       next_before: string | null;
+      next_before_id: string | null;
     };
     SignupLookupRequest: {
       token: string;
@@ -4019,6 +4020,8 @@ export interface operations {
         /** @description Target id (user id for user actions). */
         target?: string;
         before?: string;
+        /** @description With `before`: the `next_before_id` of the previous page, so rows sharing a timestamp are neither skipped nor repeated. */
+        before_id?: string;
         limit?: number;
       };
       header?: never;

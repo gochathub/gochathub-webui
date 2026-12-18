@@ -277,7 +277,7 @@ const roles: Role[] = ["user", "moderator", "admin"];
         <div class="flex items-end gap-3">
           <PasswordInput
             class="grow"
-            label="New password (min 8 characters)"
+            label="New password (8-128 characters)"
             name="admin-new-password"
             bordered
             :value="newPassword"
@@ -287,7 +287,9 @@ const roles: Role[] = ["user", "moderator", "admin"];
           <Button
             type="button"
             class="outlined-primary ghost-text"
-            :disabled="busy || newPassword.length < 8"
+            :disabled="
+              busy || newPassword.length < 8 || newPassword.length > 128
+            "
             @click="setPassword"
           >
             Set password

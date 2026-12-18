@@ -8,7 +8,7 @@ import type { AuditEntry } from "@src/store/adminUsers";
 import Button from "@src/components/ui/inputs/Button.vue";
 
 const entries = ref<AuditEntry[]>([]);
-const next = ref<string | null>(null);
+const next = ref<{ before: string; id: string } | null>(null);
 const action = ref("");
 const busy = ref(false);
 const failed = ref(false);
@@ -22,7 +22,10 @@ async function load(more: boolean) {
       more ? next.value : null,
     );
     entries.value = more ? [...entries.value, ...page.items] : page.items;
-    next.value = page.next_before;
+    next.value =
+      page.next_before && page.next_before_id
+        ? { before: page.next_before, id: page.next_before_id }
+        : null;
   } catch {
     failed.value = true;
   } finally {
