@@ -4,7 +4,7 @@
 import type { IAttachment, IConversation } from "@src/types";
 import type { Ref } from "vue";
 
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 
 import useStore from "@src/store/store";
 import useRoomsStore from "@src/store/rooms";
@@ -70,7 +70,9 @@ export function useComposer(
   // typing indicator — throttled, stops on silence/send
   const lastTypingSent = ref(0);
   const handleSetDraft = () => {
-    if (!activeConversation.value) return;
+    // an edit in progress must not replace the draft or look like typing
+    if (!activeConversation.value || activeConversation.value.editMessage)
+      return;
     rooms.setDraft(value.value, activeConversation.value.id);
     const now = Date.now();
     if (value.value && now - lastTypingSent.value > 2000) {
@@ -85,6 +87,28 @@ export function useComposer(
 
   // (event) send the composed message; failures surface in the envelope toast.
   const handleSend = async () => {
+    const conv = activeConversation.value;
+    if (conv?.editMessage) {
+      const body = value.value.trim();
+      if (!body) return;
+      try {
+        if (body !== conv.editMessage.content) {
+          await rooms.editMessage(conv.id, conv.editMessage.id, body);
+        }
+        conv.editMessage = undefined;
+      } catch {
+        // keep the text in the composer so nothing typed is lost
+        store.notifications = [
+          ...store.notifications,
+          {
+            flag: "account-update",
+            title: "Something went wrong",
+            message: "Could not edit the message.",
+          },
+        ];
+      }
+      return;
+    }
     if (
       !activeConversation.value ||
       (!value.value.trim() && pendingAttachments.value.length === 0)
@@ -112,8 +136,23 @@ export function useComposer(
     deleteAttachment(id).catch(() => {});
   };
 
+  // the message being edited, else the room's draft
+  const composerText = () => {
+    const conv = activeConversation.value;
+    const editing = conv?.editMessage?.content;
+    return typeof editing === "string" ? editing : (conv?.draftMessage ?? "");
+  };
+
+  // entering, switching or leaving an edit reloads the composer
+  watch(
+    () => activeConversation.value?.editMessage?.id,
+    () => {
+      value.value = composerText();
+    },
+  );
+
   onMounted(() => {
-    value.value = activeConversation.value?.draftMessage ?? "";
+    value.value = composerText();
   });
 
   return {

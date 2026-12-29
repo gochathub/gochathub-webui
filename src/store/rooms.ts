@@ -388,6 +388,28 @@ export const useRoomsStore = defineStore("rooms", () => {
     existing.sender = mapAuthorStub(existing.sender.id);
   }
 
+  // swap in an edited message, from our own PATCH or another client's event
+  function applyEdit(roomId: string, m: ServerMessage) {
+    const conv = convById(roomId);
+    const idx = conv?.messages.findIndex((x) => x.id === m.id) ?? -1;
+    if (!conv || idx < 0) return;
+    conv.messages[idx] = serverMessage(m);
+    if (idx === conv.messages.length - 1 && conv.lastMessage) {
+      conv.lastMessage.body = m.body.slice(0, 200);
+    }
+  }
+
+  // (event) rewrite one's own message (author only — the server enforces)
+  async function editMessage(roomId: string, messageId: string, body: string) {
+    const msg = await unwrap(
+      await client.PATCH("/messages/{messageId}", {
+        params: { path: { messageId } },
+        body: { body, format: "markdown" },
+      }),
+    );
+    applyEdit(roomId, msg);
+  }
+
   // (event) delete a message (author, room admin or server admin — the
   // server enforces); message.deleted also arrives over WS, this is idempotent.
   async function deleteMessage(roomId: string, messageId: string) {
@@ -500,12 +522,7 @@ export const useRoomsStore = defineStore("rooms", () => {
 
       case "message.updated": {
         const msg = data.message as ServerMessage | undefined;
-        const conv = convById(roomId);
-        const existing = conv?.messages.find((m) => m.id === msg?.id);
-        if (conv && msg && existing) {
-          const idx = conv.messages.indexOf(existing);
-          conv.messages[idx] = serverMessage(msg);
-        }
+        if (msg) applyEdit(roomId, msg);
         break;
       }
 
@@ -711,6 +728,7 @@ export const useRoomsStore = defineStore("rooms", () => {
     markRead,
     resyncMembers,
     sendMessage,
+    editMessage,
     setArchived,
     addMember,
     removeMember,

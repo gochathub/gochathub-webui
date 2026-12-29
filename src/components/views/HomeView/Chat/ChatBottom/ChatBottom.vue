@@ -45,7 +45,10 @@ const openAttachmentsModal = ref(false);
     <!--selected reply display-->
     <div
       class="relative"
-      :class="{ 'pt-15': activeConversation?.replyMessage }"
+      :class="{
+        'pt-15':
+          activeConversation?.replyMessage || activeConversation?.editMessage,
+      }"
     >
       <ReplyMessage />
     </div>

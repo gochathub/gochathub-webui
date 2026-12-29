@@ -146,6 +146,13 @@ const replyMessage = computed(() =>
           v-html="renderMarkdown(props.message.content as string)"
         ></p>
         <!-- eslint-enable vue/no-v-html -->
+        <span
+          v-if="props.message.editedAt"
+          class="block body-1 text-muted"
+          :title="formatDateTime(props.message.editedAt)"
+        >
+          (edited)
+        </span>
         <Recording
           v-else-if="props.message.content"
           :recording="props.message.content as IRecording"
@@ -197,6 +204,12 @@ const replyMessage = computed(() =>
         >
           <p class="mb-1 body-1 text-muted whitespace-nowrap">
             {{ formatDateTime(props.message.date) }}
+            <span
+              v-if="props.message.editedAt"
+              :title="formatDateTime(props.message.editedAt)"
+            >
+              (edited)
+            </span>
           </p>
 
           <!--bubble-->

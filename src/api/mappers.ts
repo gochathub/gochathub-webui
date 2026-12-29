@@ -138,6 +138,7 @@ export function mapMessage(m: ServerMessage, meId: string): IMessage {
       : mapAuthorStub(m.author_id),
     replyTo: m.reply_to_message_id ?? undefined,
     state: receiptState(m, self),
+    editedAt: m.edited_at ?? undefined,
     attachments: m.attachments?.map(mapAttachment),
   };
 }

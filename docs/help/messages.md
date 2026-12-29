@@ -45,6 +45,7 @@ Right-click a message to open its menu.
 - Copy puts the text on your clipboard.
 - Pin shows the message in a bar at the top of the conversation. The pin bar has buttons to hide or close it.
 - Select lets you pick several messages. Select All and Cancel appear at the top.
+- Edit Message puts your own message back in the message box. Change it and press send, or close the Editing message bar to cancel. Edited messages are marked (edited). Only you can edit your messages, and messages in Rocket.Chat rooms cannot be edited or deleted.
 - Delete Message removes it for everyone. You can delete your own messages. Room admins and server admins can delete any message in their rooms. The app asks you to confirm first.
 
 ## Search

@@ -1127,9 +1127,11 @@ export interface paths {
     get: operations["getMessage"];
     put?: never;
     post?: never;
+    /** @description Author, room admin or server admin. Refused with 400 in cross-server rooms. */
     delete: operations["deleteMessage"];
     options?: never;
     head?: never;
+    /** @description Author only (403 otherwise). Refused with 400 in cross-server rooms. */
     patch: operations["updateMessage"];
     trace?: never;
   };

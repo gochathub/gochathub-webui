@@ -50,6 +50,7 @@ export interface IMessage {
   replyTo?: string;
   attachments?: IAttachment[];
   state: string;
+  editedAt?: string;
 }
 
 export interface IConversation {
@@ -63,6 +64,8 @@ export interface IConversation {
   pinnedMessage?: IMessage;
   pinnedMessageHidden?: boolean;
   replyMessage?: IMessage;
+  // own message being rewritten in the composer
+  editMessage?: IMessage;
   unread?: number;
   draftMessage: string;
   // cross-server origin ("rocket_chat"); absent on native rooms

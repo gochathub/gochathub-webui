@@ -15,6 +15,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ClipboardDocumentIcon,
+  PencilSquareIcon,
 } from "@heroicons/vue/24/outline";
 import Dropdown from "@src/components/ui/navigation/Dropdown/Dropdown.vue";
 import DropdownLink from "@src/components/ui/navigation/Dropdown/DropdownLink.vue";
@@ -38,14 +39,35 @@ const activeConversation = inject("activeConversation") as Ref<
   IConversation | undefined
 >;
 
-// author, room admin or server admin (the server enforces the same rule)
+// author, room admin or server admin, never across the Rocket.Chat bridge
+// (the server enforces the same rule)
 const canDelete = computed(
   () =>
     props.message.state !== "deleted" &&
+    !activeConversation.value?.source &&
     (props.message.sender.id === auth.me?.id ||
       (activeConversation.value !== undefined &&
         canDeleteRoom(activeConversation.value, auth.me))),
 );
+
+// author only, text messages only, never across the Rocket.Chat bridge
+const canEdit = computed(
+  () =>
+    props.message.state !== "deleted" &&
+    props.message.sender.id === auth.me?.id &&
+    typeof props.message.content === "string" &&
+    props.message.content !== "" &&
+    !activeConversation.value?.source,
+);
+
+// (event) load the message into the composer
+const handleEdit = () => {
+  props.handleCloseContextMenu();
+  const conv = activeConversation.value;
+  if (!conv) return;
+  conv.replyMessage = undefined;
+  conv.editMessage = props.message;
+};
 
 // (event) copy the message text; clipboard API needs a secure context, so
 // LAN http origins fall back to execCommand.
@@ -123,6 +145,7 @@ const handleReplyToMessage = () => {
       activeConversationIndex !== null
     ) {
       // update the conversation in the state store
+      store.conversations[activeConversationIndex].editMessage = undefined;
       store.conversations[activeConversationIndex].replyMessage = props.message;
     }
   }
@@ -202,6 +225,17 @@ const handleReplyToMessage = () => {
     >
       <CheckCircleIcon class="h-5 w-5 mr-3" />
       Select
+    </button>
+
+    <button
+      v-if="canEdit"
+      class="dropdown-link dropdown-link-primary"
+      role="menuitem"
+      aria-label="edit this message"
+      @click="handleEdit"
+    >
+      <PencilSquareIcon class="h-5 w-5 mr-3" />
+      Edit Message
     </button>
 
     <button
