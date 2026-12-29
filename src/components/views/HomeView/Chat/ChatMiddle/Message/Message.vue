@@ -146,6 +146,11 @@ const replyMessage = computed(() =>
           v-html="renderMarkdown(props.message.content as string)"
         ></p>
         <!-- eslint-enable vue/no-v-html -->
+        <Recording
+          v-else-if="props.message.content"
+          :recording="props.message.content as IRecording"
+          :self="false"
+        />
         <span
           v-if="props.message.editedAt"
           class="block body-1 text-muted"
@@ -153,11 +158,6 @@ const replyMessage = computed(() =>
         >
           (edited)
         </span>
-        <Recording
-          v-else-if="props.message.content"
-          :recording="props.message.content as IRecording"
-          :self="false"
-        />
         <Attachments
           v-if="(props.message.attachments as [])?.length > 0"
           :message="props.message"
