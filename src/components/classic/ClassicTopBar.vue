@@ -202,6 +202,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
       <AccountDropdown
         id="profile-menu"
         aria-labelledby="profile-menu-button"
+        :position="['top-full', 'right-0']"
         :show-dropdown="showAccount"
         :handle-show-dropdown="() => (showAccount = true)"
         :handle-close-dropdown="() => (showAccount = false)"

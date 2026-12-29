@@ -18,6 +18,8 @@ const props = defineProps<{
   handleCloseDropdown: () => void;
   handleShowDropdown: () => void;
   id: string;
+  // where the menu opens; default suits the left sidebar (up and to the right)
+  position?: string[];
 }>();
 
 const store = useStore();
@@ -81,13 +83,15 @@ const handleLogout = async () => {
       :id="props.id + '-dropdown'"
       :aria-labelledby="props.id + '-button'"
       :show="props.showDropdown"
-      :position="[
-        'md:bottom-0',
-        'md:left-8',
-        'md:top-auto',
-        'bottom-12.5',
-        'left-[-4.8125rem]',
-      ]"
+      :position="
+        props.position ?? [
+          'md:bottom-0',
+          'md:left-8',
+          'md:top-auto',
+          'bottom-12.5',
+          'left-[-4.8125rem]',
+        ]
+      "
       :handle-click-outside="handleCloseOnClickOutside"
       :close-dropdown="props.handleCloseDropdown"
     >
